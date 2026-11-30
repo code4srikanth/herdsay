@@ -24,6 +24,8 @@ ENV NODE_ENV=production \
 RUN npm install -g prisma@5.22.0 --no-audit --no-fund
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# standalone output does not include public/ — images, icons, logo
+COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 EXPOSE 3000
 # Migrate, then start. Seeding runs inside the server on start (src/instrumentation.ts),
