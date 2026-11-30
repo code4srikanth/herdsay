@@ -12,9 +12,8 @@ _Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2, theme: Healt
 
 ## Demo
 
-- 🎥 YouTube: `TODO: link`
-- ![Dashboard](docs/dashboard.png) `TODO: screenshot`
-- ![Labourer call](docs/call.png) `TODO: screenshot`
+- 🎥 YouTube: https://www.youtube.com/watch?v=CB3dEN7lBU8
+
 
 ## Quick start
 
