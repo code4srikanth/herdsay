@@ -24,7 +24,7 @@ cd herdsay
 docker compose up
 ```
 
-Open **http://localhost:3000**. No `.env` file and no API keys are needed.
+Open **(https://eyesim.onrender.com/)**. No `.env` file and no API keys are needed.
 
 **Use Chrome.** Its built-in Hindi speech recognition and Hindi voice are the offline fallback.
 
@@ -76,12 +76,7 @@ flowchart LR
   - The parser checks for *don't know* first, then *no*, then *yes*. So "nahi hai" is No, "ji nahi" is No, and "pata nahi" is **Don't know**.
   - If an answer is unclear, Gauri asks again in simpler words, twice at most, and then switches to buttons.
 
-## Environment variables
 
-| Variable | Needed? | Unlocks |
-|---|---|---|
-| `DATABASE_URL` | No (docker compose sets it) | Custom database |
-| `WISPR_API_KEY` | No | **Wispr Flow** speech-to-text for the labourer's Hindi answers. Without it, the browser's own `hi-IN` recognition is used. |
 
 **Offline demo mode** (no keys) runs the whole core flow with browser speech recognition, the browser's Hindi voice, the scripted conversation and pre-written summaries. The header badge and `/api/health` show which mode is active. If the browser has no Hindi voice, the lines are shown in large text and the call continues.
 
@@ -105,29 +100,10 @@ POST JSON to `/api/collar/readings`. You can send one reading, an array, or `{ "
 - Duplicates (same collar and timestamp) return `409`. Future timestamps or out-of-range values return `400`. Unknown collars return `404`.
 - Battery below 15 or signal below 20 marks the reading as low quality, and any alert it causes gets Low confidence.
 
-## Third-party dependencies
 
-| Dependency | Used for | Risk | Fallback |
-|---|---|---|---|
-| Wispr Flow API | Hindi speech-to-text | Key or quota problems, network down, Hindi accuracy on Hinglish | Browser Web Speech API (`hi-IN`), then the हाँ / नहीं / पता नहीं buttons |
-| Browser speechSynthesis | Gauri's Hindi voice | Some machines have no Hindi voice | Large on-screen text; the call continues |
-| Chrome Web Speech API | No-key speech-to-text | Chrome only; needs the network | Buttons |
 
-## Tests
 
-```bash
-npm test                          # unit tests: alert engine, parser, conversation, summaries
-node scripts/smoke.mjs http://localhost:3000   # end-to-end over HTTP against a running app
-```
 
-Running locally without Docker: `npm run db:local` starts a throwaway PostgreSQL on port 5433. Then set `DATABASE_URL=postgresql://herdsay:herdsay@localhost:5433/herdsay`, and run `npx prisma migrate deploy && npm run dev`.
-
-## Before the demo (must do)
-
-- [ ] **Vet review:** a practising vet checks the calving questions Q1–Q4 and the closing first-aid line (`src/lib/conversation/scripts/calving_trouble.hi.ts`, `TODO(vet-review)`).
-- [ ] **Telugu review:** a native Telugu speaker checks every summary string (`src/lib/i18n/summaries.ts`, `TODO(native-review)`).
-- [ ] **Voice test:** 3 native Hindi speakers, talking naturally rather than reading a script, in Chrome on a real phone. Pass mark: at least 9 of 10 answers parsed correctly, and every turn under 2 s (`?debug=1`).
-- [ ] With a Wispr key: make one real Hindi call to confirm Wispr transcribes `language: ["hi"]` well.
 
 ## Who pays
 
@@ -139,19 +115,3 @@ Not the vet. Most cattle vets in India work in government animal-husbandry servi
 
 Private vets can sit on top as a paid tier that turns Herdsay alerts into booked visits.
 
-## Roadmap (Round 3)
-
-- Real phone and WhatsApp voice calls (Exotel / WhatsApp Business Calling API) instead of the in-browser phone
-- Scripts in Odia, Bengali and Telugu for the other labourers (today they show "phone directly")
-- A WhatsApp photo/video agent, so the labourer can send what he sees
-- Weather-aware thresholds (Open-Meteo); heat stress changes rumination
-- Herd-level analysis, a cow detail page with 7-day charts, vet-editable history
-- Real collar integration (gateway → `/api/collar/readings`)
-
-## Deliberately cut for Round 2
-
-These were cut to keep the one core flow reliable: the cow detail page and charts, the history editing form, the language selector, LLM conversation mode, the dual LLM providers, ElevenLabs/Sarvam TTS and STT, and the confidence percentage.
-
----
-
-Built hands-free with **Wispr Flow**.
