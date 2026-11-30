@@ -1,0 +1,178 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Farm {
+  id        String     @id
+  name      String
+  village   String
+  district  String
+  state     String
+  createdAt DateTime   @default(now())
+  vets      Vet[]
+  labourers Labourer[]
+  cows      Cow[]
+}
+
+model Vet {
+  id       String @id
+  name     String
+  language String
+  farmId   String
+  farm     Farm   @relation(fields: [farmId], references: [id])
+}
+
+model Labourer {
+  id       String @id
+  name     String
+  phone    String
+  language String // set by the vet / farm manager, e.g. "hi"
+  homeState String // where the migrant labourer is from, e.g. "Bihar"
+  nameLocal String? // name in their own script, e.g. "रामू"
+  farmId   String
+  farm     Farm   @relation(fields: [farmId], references: [id])
+  cows     Cow[]
+  calls    Call[]
+}
+
+enum CowStatus {
+  NORMAL
+  WATCH
+  URGENT
+  CHECK_COLLAR
+}
+
+model Cow {
+  id         String         @id
+  name       String
+  breed      String
+  ageYears   Int
+  parity     Int
+  collarId   String         @unique
+  farmId     String
+  farm       Farm           @relation(fields: [farmId], references: [id])
+  labourerId String
+  labourer   Labourer       @relation(fields: [labourerId], references: [id])
+  colour        String         @default("#1E88FF") // her collar colour
+  photoUrl      String?
+  nameLocal     String? // her name as the labourer says it, e.g. "गौरी"
+  activityScale Float          @default(1)
+  status     CowStatus      @default(NORMAL)
+  lastSeenAt DateTime?
+  history    HistoryEntry[]
+  readings   Reading[]
+  alerts     Alert[]
+  calls      Call[]
+}
+
+enum HistoryType {
+  PREGNANCY
+  INSEMINATION
+  EXPECTED_CALVING
+  VACCINATION
+  ILLNESS
+  TREATMENT
+  NOTE
+}
+
+model HistoryEntry {
+  id             String      @id
+  cowId          String
+  cow            Cow         @relation(fields: [cowId], references: [id])
+  type           HistoryType
+  date           DateTime
+  details        String
+  confirmedByVet Boolean     @default(false)
+}
+
+model Reading {
+  id            String   @id @default(cuid())
+  collarId      String
+  cowId         String
+  cow           Cow      @relation(fields: [cowId], references: [id])
+  timestamp     DateTime
+  activity      Int
+  ruminationMin Int
+  lyingMin      Int
+  battery       Int
+  signal        Int
+  lowConfidence Boolean  @default(false)
+
+  @@unique([collarId, timestamp])
+  @@index([cowId, timestamp])
+}
+
+enum AlertTier {
+  WATCH
+  URGENT
+}
+
+enum Confidence {
+  HIGH
+  LOW
+}
+
+model Alert {
+  id         String     @id @default(cuid())
+  cowId      String
+  cow        Cow        @relation(fields: [cowId], references: [id])
+  tier       AlertTier
+  type       String // CALVING_TROUBLE | COLLAR_ISSUE | ABNORMAL_BEHAVIOUR
+  reasons    Json // string[]
+  confidence Confidence
+  createdAt  DateTime   @default(now())
+  resolvedAt DateTime?
+  calls      Call[]
+}
+
+enum CallStatus {
+  RINGING
+  IN_PROGRESS
+  COMPLETED
+  MISSED
+}
+
+model Call {
+  id             String     @id @default(cuid())
+  alertId        String
+  alert          Alert      @relation(fields: [alertId], references: [id])
+  cowId          String
+  cow            Cow        @relation(fields: [cowId], references: [id])
+  labourerId     String
+  labourer       Labourer   @relation(fields: [labourerId], references: [id])
+  language       String
+  script         String // e.g. "calving_trouble.hi"
+  initiatedBy    String     @default("herdsay") // "herdsay" (automatic) or "vet"
+  status         CallStatus @default(RINGING)
+  state          Json // conversation state machine
+  summaryVetLang String?
+  summaryEn      String?
+  createdAt      DateTime   @default(now())
+  endedAt        DateTime?
+  turns          Turn[]
+}
+
+enum Speaker {
+  COW
+  LABOURER
+}
+
+model Turn {
+  id          String   @id @default(cuid())
+  callId      String
+  call        Call     @relation(fields: [callId], references: [id])
+  speaker     Speaker
+  text        String
+  textRoman   String?
+  textEn      String?
+  parsed      String? // yes | no | unknown | unclear (labourer turns)
+  sttProvider String? // wispr | browser | button
+  confidence  Float?
+  createdAt   DateTime @default(now())
+}

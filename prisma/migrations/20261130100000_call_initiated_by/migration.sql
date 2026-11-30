@@ -1,0 +1,1 @@
+ALTER TABLE "Call" ADD COLUMN "initiatedBy" TEXT NOT NULL DEFAULT 'herdsay';

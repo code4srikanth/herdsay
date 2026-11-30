@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-ink font-sans text-text antialiased;
+}
+
+.font-indic {
+  font-family: var(--font-deva), var(--font-telugu), "Nirmala UI", "Mangal", "Gautami", system-ui, sans-serif;
+}
+
+.label {
+  @apply text-[12px] font-medium uppercase tracking-[0.08em] text-faint;
+}
+
+/* thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff22 transparent;
+}
