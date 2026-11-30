@@ -231,8 +231,7 @@ export function CallScreen({
       setCall(c);
       setBubbles(c.turns.map((t) => (t.speaker === "COW" ? { who: "cow", hi: t.text, roman: t.textRoman } : { who: "me", hi: t.text, parsed: t.parsed })));
       if (c.status === "RINGING") {
-        setPhase("ringing");
-        startRinging();
+        setPhase("ringing"); // answered straight away (below): no ringing screen
       } else if (c.status === "IN_PROGRESS") {
         setPhase(c.buttonsOnly ? "buttons" : "thinking");
       } else setPhase(c.status === "MISSED" ? "missed" : "ended");
@@ -253,6 +252,15 @@ export function CallScreen({
       setPhase("missed");
     }
   }, [serverStatus, phase]);
+
+  // the call connects as soon as the phone appears — no answer / decline buttons
+  const autoAnswered = useRef(false);
+  useEffect(() => {
+    if (phase !== "ringing" || autoAnswered.current) return;
+    autoAnswered.current = true;
+    void answer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   // vibrate while ringing, where the device supports it
   useEffect(() => {
@@ -327,11 +335,7 @@ export function CallScreen({
         setPhase("ended");
         return;
       }
-      if (r.buttonsOnly || sttRef.current === "buttons") {
-        setPhase("buttons");
-        return;
-      }
-      await listen();
+      await listen(); // voice only: no answer buttons on the phone
     },
     [listen],
   );
@@ -356,8 +360,8 @@ export function CallScreen({
       r = (await res.json()) as Reply;
     } catch (e) {
       busy.current = false;
-      note(`Network problem (${(e as Error).message}). Tap a button to try again.`);
-      setPhase("buttons");
+      note(`Network problem (${(e as Error).message}). Listening again.`);
+      void listen();
       return;
     }
     setBubbles((b) => {
@@ -477,20 +481,10 @@ export function CallScreen({
         </div>
       )}
 
-      {/* ── ringing: just her face, decline and answer */}
+      {/* ── connecting: just her face for a moment */}
       {phase === "ringing" && (
         <div className="relative flex flex-1 flex-col items-center justify-center">
           <CowAvatar cow={look} size={180} ring={4} />
-          <div className="absolute bottom-16 left-[28%] -translate-x-1/2">
-            <button onClick={hangUp} aria-label="Decline" className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[#EF4444] shadow-lg active:scale-95">
-              <Phone size={30} strokeWidth={2} className="rotate-[135deg]" />
-            </button>
-          </div>
-          <div className="absolute bottom-[52px] left-[72%] -translate-x-1/2">
-            <button onClick={answer} aria-label="Answer" className="flex h-24 w-24 items-center justify-center rounded-full bg-[#22C55E] shadow-lg active:scale-95">
-              <Phone size={40} strokeWidth={2} />
-            </button>
-          </div>
         </div>
       )}
 
@@ -595,23 +589,6 @@ export function CallScreen({
           </div>
           )}
 
-          {/* answer buttons */}
-          <div className={`relative shrink-0 space-y-3 px-4 pb-8 transition duration-200 ${myTurn || agentMode ? "scale-100 opacity-100" : "scale-[0.96] opacity-[0.45]"}`}>
-            <div className="grid grid-cols-2 gap-3">
-              <BigAnswer v="yes" pressed={pressed} enabled={myTurn || agentMode} onPress={pressButton} className="h-24 bg-[#16A34A]" icon={<Check size={28} strokeWidth={3} />} label={t.yes} />
-              <BigAnswer v="no" pressed={pressed} enabled={myTurn || agentMode} onPress={pressButton} className="h-24 bg-[#DC2626]" icon={<X size={28} strokeWidth={3} />} label={t.no} />
-            </div>
-            <BigAnswer
-              v="unknown"
-              pressed={pressed}
-              enabled={myTurn || agentMode}
-              onPress={pressButton}
-              className="h-16 w-full border-[1.5px] border-white/30 bg-white/[0.08]"
-              icon={<HelpCircle size={24} strokeWidth={2} />}
-              label={t.unknown}
-              small
-            />
-          </div>
         </div>
       )}
 
